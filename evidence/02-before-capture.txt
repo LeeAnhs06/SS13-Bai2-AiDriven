@@ -1,0 +1,4 @@
+﻿$ node scripts/capture-responses.js before.txt
+exit=0
+Recorded 15 responses to before.txt
+

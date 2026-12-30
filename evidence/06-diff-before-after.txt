@@ -1,0 +1,3 @@
+﻿$ git diff --no-index before.txt after.txt
+exit=0
+

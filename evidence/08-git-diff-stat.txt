@@ -1,0 +1,12 @@
+﻿$ git diff --stat 04c6ec9 698abf0
+ server/index.js | 49 ++++++++++++++++++++++---------------------------
+ 1 file changed, 22 insertions(+), 27 deletions(-)
+
+$ git diff --name-only 04c6ec9 698abf0
+server/index.js
+
+$ git log --oneline
+698abf0 refactor: extract shared JSON request body reader
+04c6ec9 test: capture baseline responses before refactor
+02c98ff chore: starting point
+

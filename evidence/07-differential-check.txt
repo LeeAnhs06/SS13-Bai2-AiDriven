@@ -1,0 +1,4 @@
+﻿Differential check: refactored server vs original server on 214 requests (bodies: empty, whitespace, bad JSON, null, 0, false, true, string, array, objects; POST bookings, cancel PATCH/POST, reschedule PATCH; UUID seriesId normalized).
+exit=0
+Compared 214 steps, mismatches=0
+

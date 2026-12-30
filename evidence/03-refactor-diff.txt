@@ -1,0 +1,84 @@
+﻿$ git diff 04c6ec9 698abf0 -- server/index.js
+diff --git a/server/index.js b/server/index.js
+index 21453c7..450e440 100644
+--- a/server/index.js
++++ b/server/index.js
+@@ -37,6 +37,18 @@ const send = (response, status, body) => {
+   response.end(JSON.stringify(body));
+ };
+ 
++// ─Éß╗ìc body JSON d├╣ng chung. Body rß╗ùng ─æ╞░ß╗úc trß║ú ri├¬ng ─æß╗â tß╗½ng ─æ╞░ß╗¥ng giß╗» c├ích xß╗¡ l├╜ cß╗ºa m├¼nh.
++const readJsonBody = async (request) => {
++  let raw = '';
++  for await (const chunk of request) raw += chunk;
++  if (!raw.trim()) return {ok: true, empty: true, value: undefined};
++  try {
++    return {ok: true, empty: false, value: JSON.parse(raw)};
++  } catch {
++    return {ok: false, error: 'Dß╗» liß╗çu kh├┤ng hß╗úp lß╗ç'};
++  }
++};
++
+ const sendStatic = (response, filePath, headOnly) => {
+   const ext = extname(filePath).toLowerCase();
+   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+@@ -105,14 +117,10 @@ createServer(async (request, response) => {
+   }
+ 
+   if (request.method === 'POST' && url.pathname === '/api/bookings') {
+-    let raw = '';
+-    for await (const chunk of request) raw += chunk;
+-    let body;
+-    try {
+-      body = JSON.parse(raw) || {};
+-    } catch {
+-      return send(response, 400, {error: 'Dß╗» liß╗çu kh├┤ng hß╗úp lß╗ç'});
+-    }
++    const parsed = await readJsonBody(request);
++    if (!parsed.ok) return send(response, 400, {error: parsed.error});
++    if (parsed.empty) return send(response, 400, {error: 'Dß╗» liß╗çu kh├┤ng hß╗úp lß╗ç'});
++    const body = parsed.value || {};
+     const {
+       roomId,
+       owner,
+@@ -199,18 +207,10 @@ createServer(async (request, response) => {
+   const cancelMatch = url.pathname.match(/^\/api\/bookings\/(\d+)\/cancel$/);
+   if ((request.method === 'PATCH' || request.method === 'POST') && cancelMatch) {
+     const bookingId = Number(cancelMatch[1]);
+-    let raw = '';
+-    for await (const chunk of request) raw += chunk;
++    const parsed = await readJsonBody(request);
++    if (!parsed.ok) return send(response, 400, {error: parsed.error});
+     let scope = 'single';
+-    if (raw.trim()) {
+-      let parsed;
+-      try {
+-        parsed = JSON.parse(raw);
+-      } catch {
+-        return send(response, 400, {error: 'Dß╗» liß╗çu kh├┤ng hß╗úp lß╗ç'});
+-      }
+-      if (parsed?.scope === 'following') scope = 'following';
+-    }
++    if (parsed.value?.scope === 'following') scope = 'following';
+ 
+     const existing = db
+       .prepare('SELECT id, status, series_id AS seriesId, date, start_time AS startTime FROM bookings WHERE id = ?')
+@@ -249,14 +249,9 @@ createServer(async (request, response) => {
+   const rescheduleMatch = url.pathname.match(/^\/api\/bookings\/(\d+)\/reschedule$/);
+   if (request.method === 'PATCH' && rescheduleMatch) {
+     const bookingId = Number(rescheduleMatch[1]);
+-    let raw = '';
+-    for await (const chunk of request) raw += chunk;
+-    let payload;
+-    try {
+-      payload = (raw.trim() && JSON.parse(raw)) || {};
+-    } catch {
+-      return send(response, 400, {error: 'Dß╗» liß╗çu kh├┤ng hß╗úp lß╗ç'});
+-    }
++    const parsed = await readJsonBody(request);
++    if (!parsed.ok) return send(response, 400, {error: parsed.error});
++    const payload = parsed.value || {};
+ 
+     const {startTime, endTime} = payload;
+     if (!isValidTimeRange(startTime, endTime)) {
+
